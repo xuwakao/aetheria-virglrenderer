@@ -27,6 +27,13 @@ struct vkr_device_memory {
    uint32_t memory_type_index;
 
    bool exported;
+
+#ifdef __APPLE__
+   /* macOS SHM export: host VkDeviceMemory mapped + shared memory fd */
+   void *shm_ptr;   /* mmap of the shmem fd */
+   void *host_ptr;  /* vkMapMemory result */
+   size_t shm_size;
+#endif
 };
 VKR_DEFINE_OBJECT_CAST(device_memory, VK_OBJECT_TYPE_DEVICE_MEMORY, VkDeviceMemory)
 

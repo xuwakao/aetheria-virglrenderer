@@ -5,7 +5,10 @@
 
 #include "vkr_device_memory.h"
 
+#include <sys/mman.h>
+
 #include "venus-protocol/vn_protocol_renderer_transport.h"
+#include "util/anon_file.h"
 
 #include "vkr_device_memory_gen.h"
 #include "vkr_physical_device.h"
@@ -277,6 +280,23 @@ vkr_dispatch_vkAllocateMemory(struct vn_dispatch_context *dispatch,
    VkExportMemoryAllocateInfo local_export_info;
    VkExportMemoryAllocateInfo *export_info =
       vkr_find_struct(alloc_info->pNext, VK_STRUCTURE_TYPE_EXPORT_MEMORY_ALLOCATE_INFO);
+#ifdef __APPLE__
+   /* macOS: skip external memory export/import — MoltenVK doesn't have
+    * VK_KHR_external_memory_fd. Memory is allocated normally; host-guest
+    * sharing uses Venus shared memory blobs instead of DMA-BUF.
+    * Strip any export info and mark as SHM-exportable for vkMapMemory.
+    */
+   if (export_info) {
+      VkBaseInStructure *prev = vkr_find_prev_struct(
+         alloc_info, VK_STRUCTURE_TYPE_EXPORT_MEMORY_ALLOCATE_INFO);
+      if (prev)
+         prev->pNext = export_info->pNext;
+      export_info = NULL;
+   }
+   if (property_flags & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT)
+      valid_fd_types = 1 << VIRGL_RESOURCE_FD_SHM;
+   (void)res_info;
+#else
    if ((property_flags & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) && !res_info) {
       /* An implementation can support dma_buf import along with opaque fd export/import.
        * If the client driver is using external memory and requesting dma_buf, without
@@ -334,6 +354,7 @@ vkr_dispatch_vkAllocateMemory(struct vn_dispatch_context *dispatch,
          valid_fd_types = 1 << VIRGL_RESOURCE_FD_DMABUF;
       }
    }
+#endif /* __APPLE__ */
 
    if (export_info) {
       if (export_info->handleTypes & VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_FD_BIT)
@@ -532,13 +553,62 @@ vkr_device_memory_export_blob(struct vkr_device_memory *mem,
 
       vulkan_info.allocation_size = mem->allocation_size;
       vulkan_info.memory_type_index = mem->memory_type_index;
+   } else if (mem->valid_fd_types & (1 << VIRGL_RESOURCE_FD_SHM)) {
+      /* macOS: export host-visible memory as SHM. Map the VkDeviceMemory,
+       * create anonymous shared memory, copy to it. The guest maps this SHM
+       * and uses it for CPU access. GPU access goes through Venus commands.
+       */
+      fd_type = VIRGL_RESOURCE_FD_SHM;
+      handle_type = 0; /* not used for SHM path */
    } else {
       vkr_log("mem is not exportable");
       return false;
    }
 
    int fd;
-   if (mem->udmabuf_fd >= 0) {
+
+   if (fd_type == VIRGL_RESOURCE_FD_SHM) {
+      /* macOS SHM path: create shared memory, mmap the VkDeviceMemory,
+       * and return the shmem fd. The guest can mmap this fd directly.
+       * We also need to keep the host mapping alive for coherency.
+       */
+      fd = os_create_anonymous_file(mem->allocation_size, "venus-mem");
+      if (fd < 0) {
+         vkr_log("failed to create anonymous file for SHM export");
+         return false;
+      }
+
+      /* Map the VkDeviceMemory on the host */
+      struct vn_device_proc_table *dev_vk = &mem->device->proc_table;
+      void *host_ptr = NULL;
+      VkResult map_ret = dev_vk->MapMemory(
+         mem->device->base.handle.device, mem->base.handle.device_memory,
+         0, mem->allocation_size, 0, &host_ptr);
+      if (map_ret != VK_SUCCESS || !host_ptr) {
+         close(fd);
+         vkr_log("failed to map VkDeviceMemory for SHM export");
+         return false;
+      }
+
+      /* Map the shmem fd and copy device memory contents */
+      void *shm_ptr = mmap(NULL, mem->allocation_size, PROT_READ | PROT_WRITE,
+                           MAP_SHARED, fd, 0);
+      if (shm_ptr == MAP_FAILED) {
+         dev_vk->UnmapMemory(mem->device->base.handle.device, mem->base.handle.device_memory);
+         close(fd);
+         return false;
+      }
+
+      /* Initial copy — for coherent memory, this establishes the mapping.
+       * TODO: for non-coherent memory, periodic sync would be needed.
+       */
+      memcpy(shm_ptr, host_ptr, mem->allocation_size);
+
+      /* Store for later sync/cleanup */
+      mem->shm_ptr = shm_ptr;
+      mem->host_ptr = host_ptr;
+      mem->shm_size = mem->allocation_size;
+   } else if (mem->udmabuf_fd >= 0) {
       fd = os_dupfd_cloexec(mem->udmabuf_fd);
       if (fd < 0) {
          vkr_log("mem udmabuf fd dup failed (%s)", strerror(errno));

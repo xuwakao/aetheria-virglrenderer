@@ -6,6 +6,7 @@
 #include "render_socket.h"
 
 #include <errno.h>
+#include <fcntl.h>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -28,12 +29,23 @@
 bool
 render_socket_pair(int out_fds[static 2])
 {
-   int ret = socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0, out_fds);
+#ifdef __APPLE__
+   int flags = SOCK_DGRAM;
+#else
+   int flags = SOCK_SEQPACKET;
+#endif
+#ifdef SOCK_CLOEXEC
+   flags |= SOCK_CLOEXEC;
+#endif
+   int ret = socketpair(AF_UNIX, flags, 0, out_fds);
    if (ret) {
       render_log("failed to create socket pair");
       return false;
    }
-
+#ifndef SOCK_CLOEXEC
+   fcntl(out_fds[0], F_SETFD, FD_CLOEXEC);
+   fcntl(out_fds[1], F_SETFD, FD_CLOEXEC);
+#endif
    return true;
 }
 
@@ -44,7 +56,11 @@ render_socket_is_seqpacket(int fd)
    socklen_t len = sizeof(type);
    if (getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &len))
       return false;
+#ifdef __APPLE__
+   return type == SOCK_DGRAM;
+#else
    return type == SOCK_SEQPACKET;
+#endif
 }
 
 void
@@ -80,7 +96,11 @@ static bool
 render_socket_recvmsg(struct render_socket *socket, struct msghdr *msg, size_t *out_size)
 {
    do {
+#ifdef MSG_CMSG_CLOEXEC
       const ssize_t s = recvmsg(socket->fd, msg, MSG_CMSG_CLOEXEC);
+#else
+      const ssize_t s = recvmsg(socket->fd, msg, 0);
+#endif
       if (unlikely(s <= 0)) {
          if (!s)
             return false;

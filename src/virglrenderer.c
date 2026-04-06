@@ -58,6 +58,11 @@
 #include "virgl_resource.h"
 #include "virgl_util.h"
 
+#ifdef __APPLE__
+#include "venus/vkr_renderer.h"
+#include "util/os_file.h"
+#endif
+
 struct global_state {
    bool client_initialized;
    void *cookie;
@@ -69,6 +74,7 @@ struct global_state {
    bool winsys_initialized;
    bool vrend_initialized;
    bool proxy_initialized;
+   bool vkr_initialized;
    bool external_winsys_initialized;
    bool drm_initialized;
    bool fence_initialized;
@@ -185,8 +191,13 @@ void virgl_renderer_fill_caps(uint32_t set, uint32_t version,
          vrend_renderer_fill_caps(set, version, (union virgl_caps *)caps);
       break;
    case VIRGL_RENDERER_CAPSET_VENUS:
+#ifdef __APPLE__
+      if (state.vkr_initialized)
+         vkr_get_capset(caps, state.flags);
+#else
       if (state.proxy_initialized)
          proxy_get_capset(set, caps);
+#endif
       break;
    case VIRGL_RENDERER_CAPSET_DRM:
       if (state.drm_initialized)
@@ -206,6 +217,152 @@ static void per_context_fence_retire(struct virgl_context *ctx,
                                   ring_idx,
                                   fence_id);
 }
+
+#ifdef __APPLE__
+/* In-process Venus for macOS — MoltenVK requires Metal/GPU in main process.
+ *
+ * The proxy path (fork+exec render_server) doesn't work because:
+ * 1. macOS has no SOCK_SEQPACKET for Unix sockets
+ * 2. Forked child under sudo can't access Metal GPU
+ *
+ * Instead, we run Venus in-process via vkr_renderer_* API and wrap it in a
+ * virgl_context so it integrates with virglrenderer's dispatch framework.
+ */
+
+/* vkr_renderer callbacks — fence retirement and debug logging */
+static void apple_vkr_retire_fence(uint32_t ctx_id, uint32_t ring_idx, uint64_t fence_id)
+{
+   state.cbs->write_context_fence(state.cookie, ctx_id, ring_idx, fence_id);
+}
+
+static void apple_vkr_debug_log(UNUSED enum virgl_log_level_flags level,
+                                const char *msg, UNUSED void *data)
+{
+   fprintf(stderr, "[venus] %s", msg);
+}
+
+static const struct vkr_renderer_callbacks apple_vkr_cbs = {
+   .retire_fence = apple_vkr_retire_fence,
+   .debug_logger = apple_vkr_debug_log,
+};
+
+/* virgl_context wrapper — delegates to vkr_renderer_* functions */
+struct apple_vkr_context {
+   struct virgl_context base;
+   uint32_t ctx_id;
+};
+
+static void
+apple_vkr_ctx_destroy(struct virgl_context *vctx)
+{
+   struct apple_vkr_context *actx = (struct apple_vkr_context *)vctx;
+   vkr_renderer_destroy_context(actx->ctx_id);
+   free(actx);
+}
+
+static void
+apple_vkr_ctx_attach_resource(UNUSED struct virgl_context *vctx,
+                              struct virgl_resource *res)
+{
+   struct apple_vkr_context *actx = (struct apple_vkr_context *)vctx;
+   if (res->fd_type != VIRGL_RESOURCE_FD_INVALID) {
+      vkr_renderer_import_resource(actx->ctx_id, res->res_id,
+                                   res->fd_type, os_dupfd_cloexec(res->fd),
+                                   res->map_size);
+   }
+}
+
+static void
+apple_vkr_ctx_detach_resource(UNUSED struct virgl_context *vctx,
+                              struct virgl_resource *res)
+{
+   struct apple_vkr_context *actx = (struct apple_vkr_context *)vctx;
+   vkr_renderer_destroy_resource(actx->ctx_id, res->res_id);
+}
+
+static int
+apple_vkr_ctx_submit_cmd(struct virgl_context *vctx,
+                         const void *buffer, size_t size)
+{
+   struct apple_vkr_context *actx = (struct apple_vkr_context *)vctx;
+   bool ok = vkr_renderer_submit_cmd(actx->ctx_id, (void *)buffer, size);
+   return ok ? 0 : EINVAL;
+}
+
+static int
+apple_vkr_ctx_get_blob(struct virgl_context *vctx,
+                       uint32_t res_id, uint64_t blob_id,
+                       uint64_t blob_size, uint32_t blob_flags,
+                       struct virgl_context_blob *blob)
+{
+   struct apple_vkr_context *actx = (struct apple_vkr_context *)vctx;
+   enum virgl_resource_fd_type fd_type;
+   int res_fd = -1;
+   uint32_t map_info = 0;
+   struct virgl_resource_vulkan_info vulkan_info = { 0 };
+
+   if (!vkr_renderer_create_resource(actx->ctx_id, res_id, blob_id,
+                                     blob_size, blob_flags,
+                                     &fd_type, &res_fd, &map_info,
+                                     &vulkan_info))
+      return EINVAL;
+
+   blob->type = fd_type;
+   blob->u.fd = res_fd;
+   blob->map_info = map_info;
+   blob->vulkan_info = vulkan_info;
+   return 0;
+}
+
+static int
+apple_vkr_ctx_submit_fence(struct virgl_context *vctx,
+                           uint32_t flags, uint32_t ring_idx,
+                           uint64_t fence_id)
+{
+   struct apple_vkr_context *actx = (struct apple_vkr_context *)vctx;
+   return vkr_renderer_submit_fence(actx->ctx_id, flags, ring_idx, fence_id)
+      ? 0 : EINVAL;
+}
+
+static int
+apple_vkr_ctx_get_fencing_fd(UNUSED struct virgl_context *vctx)
+{
+   /* Async fence callbacks handle retirement — no polling fd needed. */
+   return -1;
+}
+
+static void
+apple_vkr_ctx_retire_fences(UNUSED struct virgl_context *vctx)
+{
+   /* No-op: fences retire asynchronously via apple_vkr_retire_fence callback. */
+}
+
+static struct virgl_context *
+apple_vkr_context_create(uint32_t ctx_id, uint32_t ctx_flags,
+                         uint32_t nlen, const char *name)
+{
+   if (!vkr_renderer_create_context(ctx_id, ctx_flags, nlen, name))
+      return NULL;
+
+   struct apple_vkr_context *actx = calloc(1, sizeof(*actx));
+   if (!actx) {
+      vkr_renderer_destroy_context(ctx_id);
+      return NULL;
+   }
+
+   actx->ctx_id = ctx_id;
+   actx->base.destroy = apple_vkr_ctx_destroy;
+   actx->base.attach_resource = apple_vkr_ctx_attach_resource;
+   actx->base.detach_resource = apple_vkr_ctx_detach_resource;
+   actx->base.submit_cmd = apple_vkr_ctx_submit_cmd;
+   actx->base.get_blob = apple_vkr_ctx_get_blob;
+   actx->base.submit_fence = apple_vkr_ctx_submit_fence;
+   actx->base.get_fencing_fd = apple_vkr_ctx_get_fencing_fd;
+   actx->base.retire_fences = apple_vkr_ctx_retire_fences;
+
+   return &actx->base;
+}
+#endif
 
 int virgl_renderer_context_create_with_flags(uint32_t ctx_id,
                                              uint32_t ctx_flags,
@@ -240,9 +397,15 @@ int virgl_renderer_context_create_with_flags(uint32_t ctx_id,
       ctx = vrend_renderer_context_create(ctx_id, nlen, name);
       break;
    case VIRGL_RENDERER_CAPSET_VENUS:
+#ifdef __APPLE__
+      if (!state.vkr_initialized)
+         return EINVAL;
+      ctx = apple_vkr_context_create(ctx_id, ctx_flags, nlen, name);
+#else
       if (!state.proxy_initialized)
          return EINVAL;
       ctx = proxy_context_create(ctx_id, ctx_flags, nlen, name);
+#endif
       break;
    case VIRGL_RENDERER_CAPSET_DRM:
       if (!state.drm_initialized)
@@ -568,7 +731,11 @@ void virgl_renderer_get_cap_set(uint32_t cap_set, uint32_t *max_ver,
       break;
    case VIRGL_RENDERER_CAPSET_VENUS:
       *max_ver = 0;
+#ifdef __APPLE__
+      *max_size = vkr_get_capset(NULL, 0);
+#else
       *max_size = proxy_get_capset(cap_set, NULL);
+#endif
       break;
    case VIRGL_RENDERER_CAPSET_DRM:
       *max_ver = 0;
@@ -924,6 +1091,19 @@ int virgl_renderer_init(void *cookie, int flags, struct virgl_renderer_callbacks
       state.vrend_initialized = true;
    }
 
+#ifdef __APPLE__
+   /* macOS: use in-process Venus (no proxy fork) — MoltenVK needs Metal/GPU
+    * access which is only available in the main process, not a forked child. */
+   if (!state.vkr_initialized && (flags & VIRGL_RENDERER_RENDER_SERVER)) {
+      uint32_t vkr_flags = VKR_RENDERER_THREAD_SYNC | VKR_RENDERER_ASYNC_FENCE_CB;
+      if (vkr_renderer_init(vkr_flags, &apple_vkr_cbs)) {
+         state.vkr_initialized = true;
+      } else {
+         virgl_error("failed to initialize in-process venus renderer");
+         goto fail;
+      }
+   }
+#else
    if (!state.proxy_initialized && (flags & VIRGL_RENDERER_RENDER_SERVER)) {
       ret = proxy_renderer_init(&proxy_cbs, flags | VIRGL_RENDERER_NO_VIRGL);
       if (ret) {
@@ -932,6 +1112,7 @@ int virgl_renderer_init(void *cookie, int flags, struct virgl_renderer_callbacks
       }
       state.proxy_initialized = true;
    }
+#endif
 
    if ((flags & VIRGL_RENDERER_ASYNC_FENCE_CB) &&
        (flags & VIRGL_RENDERER_DRM)) {

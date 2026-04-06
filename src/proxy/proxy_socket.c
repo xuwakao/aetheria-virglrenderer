@@ -17,7 +17,13 @@
 bool
 proxy_socket_pair(int out_fds[static 2])
 {
+   /* SOCK_SEQPACKET not available on macOS — use SOCK_DGRAM which also
+    * preserves message boundaries and is reliable for Unix domain sockets. */
+#ifdef __APPLE__
+   int ret = socketpair(AF_UNIX, SOCK_DGRAM, 0, out_fds);
+#else
    int ret = socketpair(AF_UNIX, SOCK_SEQPACKET, 0, out_fds);
+#endif
    if (ret) {
       proxy_log("failed to create socket pair");
       return false;
@@ -35,7 +41,11 @@ proxy_socket_is_seqpacket(int fd)
       proxy_log("fd %d err %s", fd, strerror(errno));
       return false;
    }
+#ifdef __APPLE__
+   return type == SOCK_DGRAM;
+#else
    return type == SOCK_SEQPACKET;
+#endif
 }
 
 void
@@ -100,7 +110,11 @@ static bool
 proxy_socket_recvmsg(struct proxy_socket *socket, struct msghdr *msg)
 {
    do {
+#ifdef MSG_CMSG_CLOEXEC
       const ssize_t s = recvmsg(socket->fd, msg, MSG_CMSG_CLOEXEC);
+#else
+      const ssize_t s = recvmsg(socket->fd, msg, 0);
+#endif
       if (unlikely(s < 0)) {
          if (errno == EAGAIN || errno == EINTR)
             continue;

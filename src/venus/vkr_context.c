@@ -280,6 +280,14 @@ vkr_context_create_resource_from_shm(struct vkr_context *ctx,
 {
    assert(!vkr_context_get_resource(ctx, res_id));
 
+#ifdef __APPLE__
+   /* Apple Silicon HVF requires 16KB-aligned hv_vm_map sizes.
+    * Round up shared memory blob allocation to prevent the tail
+    * bytes from being in an unmapped page.
+    */
+   blob_size = (blob_size + 0x3FFF) & ~(uint64_t)0x3FFF;
+#endif
+
    int fd = os_create_anonymous_file(blob_size, "vkr-shmem");
    if (fd < 0)
       return false;

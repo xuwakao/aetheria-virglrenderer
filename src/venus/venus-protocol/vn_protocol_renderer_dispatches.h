@@ -39,6 +39,7 @@
 #include "vn_protocol_renderer_private_data_slot.h"
 #include "vn_protocol_renderer_host_copy.h"
 #include "vn_protocol_renderer_acceleration_structure.h"
+#include "vn_protocol_renderer_descriptor_heap.h"
 
 static inline const char *vn_dispatch_command_name(VkCommandTypeEXT type)
 {
@@ -234,6 +235,9 @@ static inline const char *vn_dispatch_command_name(VkCommandTypeEXT type)
     case VK_COMMAND_TYPE_vkCmdBeginQueryIndexedEXT_EXT: return "vkCmdBeginQueryIndexedEXT";
     case VK_COMMAND_TYPE_vkCmdEndQueryIndexedEXT_EXT: return "vkCmdEndQueryIndexedEXT";
     case VK_COMMAND_TYPE_vkCmdDrawIndirectByteCountEXT_EXT: return "vkCmdDrawIndirectByteCountEXT";
+    case VK_COMMAND_TYPE_vkCmdDrawMeshTasksEXT_EXT: return "vkCmdDrawMeshTasksEXT";
+    case VK_COMMAND_TYPE_vkCmdDrawMeshTasksIndirectEXT_EXT: return "vkCmdDrawMeshTasksIndirectEXT";
+    case VK_COMMAND_TYPE_vkCmdDrawMeshTasksIndirectCountEXT_EXT: return "vkCmdDrawMeshTasksIndirectCountEXT";
     case VK_COMMAND_TYPE_vkDestroyAccelerationStructureKHR_EXT: return "vkDestroyAccelerationStructureKHR";
     case VK_COMMAND_TYPE_vkCmdCopyAccelerationStructureKHR_EXT: return "vkCmdCopyAccelerationStructureKHR";
     case VK_COMMAND_TYPE_vkCopyAccelerationStructureKHR_EXT: return "vkCopyAccelerationStructureKHR";
@@ -333,12 +337,20 @@ static inline const char *vn_dispatch_command_name(VkCommandTypeEXT type)
     case VK_COMMAND_TYPE_vkCmdSetDepthBias2EXT_EXT: return "vkCmdSetDepthBias2EXT";
     case VK_COMMAND_TYPE_vkGetDeviceImageSubresourceLayout_EXT: return "vkGetDeviceImageSubresourceLayout";
     case VK_COMMAND_TYPE_vkUnmapMemory2_EXT: return "vkUnmapMemory2";
+    case VK_COMMAND_TYPE_vkGetPhysicalDeviceCooperativeMatrixPropertiesKHR_EXT: return "vkGetPhysicalDeviceCooperativeMatrixPropertiesKHR";
     case VK_COMMAND_TYPE_vkCmdBindDescriptorSets2_EXT: return "vkCmdBindDescriptorSets2";
     case VK_COMMAND_TYPE_vkCmdPushConstants2_EXT: return "vkCmdPushConstants2";
     case VK_COMMAND_TYPE_vkCmdPushDescriptorSet2_EXT: return "vkCmdPushDescriptorSet2";
     case VK_COMMAND_TYPE_vkCmdSetRenderingAttachmentLocations_EXT: return "vkCmdSetRenderingAttachmentLocations";
     case VK_COMMAND_TYPE_vkCmdSetRenderingInputAttachmentIndices_EXT: return "vkCmdSetRenderingInputAttachmentIndices";
     case VK_COMMAND_TYPE_vkCmdSetDepthClampRangeEXT_EXT: return "vkCmdSetDepthClampRangeEXT";
+    case VK_COMMAND_TYPE_vkCmdBindSamplerHeapEXT_EXT: return "vkCmdBindSamplerHeapEXT";
+    case VK_COMMAND_TYPE_vkCmdBindResourceHeapEXT_EXT: return "vkCmdBindResourceHeapEXT";
+    case VK_COMMAND_TYPE_vkCmdPushDataEXT_EXT: return "vkCmdPushDataEXT";
+    case VK_COMMAND_TYPE_vkRegisterCustomBorderColorEXT_EXT: return "vkRegisterCustomBorderColorEXT";
+    case VK_COMMAND_TYPE_vkUnregisterCustomBorderColorEXT_EXT: return "vkUnregisterCustomBorderColorEXT";
+    case VK_COMMAND_TYPE_vkGetImageOpaqueCaptureDataEXT_EXT: return "vkGetImageOpaqueCaptureDataEXT";
+    case VK_COMMAND_TYPE_vkGetPhysicalDeviceDescriptorSizeEXT_EXT: return "vkGetPhysicalDeviceDescriptorSizeEXT";
     case VK_COMMAND_TYPE_vkSetReplyCommandStreamMESA_EXT: return "vkSetReplyCommandStreamMESA";
     case VK_COMMAND_TYPE_vkSeekReplyCommandStreamMESA_EXT: return "vkSeekReplyCommandStreamMESA";
     case VK_COMMAND_TYPE_vkExecuteCommandStreamsMESA_EXT: return "vkExecuteCommandStreamsMESA";
@@ -355,6 +367,8 @@ static inline const char *vn_dispatch_command_name(VkCommandTypeEXT type)
     case VK_COMMAND_TYPE_vkWaitRingSeqnoMESA_EXT: return "vkWaitRingSeqnoMESA";
     case VK_COMMAND_TYPE_vkCopyImageToMemoryMESA_EXT: return "vkCopyImageToMemoryMESA";
     case VK_COMMAND_TYPE_vkCopyMemoryToImageMESA_EXT: return "vkCopyMemoryToImageMESA";
+    case VK_COMMAND_TYPE_vkWriteSamplerDescriptorMESA_EXT: return "vkWriteSamplerDescriptorMESA";
+    case VK_COMMAND_TYPE_vkWriteResourceDescriptorMESA_EXT: return "vkWriteResourceDescriptorMESA";
     case VK_COMMAND_TYPE_vkGetDeviceProcAddr_EXT: return "vkGetDeviceProcAddr";
     case VK_COMMAND_TYPE_vkGetInstanceProcAddr_EXT: return "vkGetInstanceProcAddr";
     case VK_COMMAND_TYPE_vkMapMemory_EXT: return "vkMapMemory";
@@ -373,11 +387,13 @@ static inline const char *vn_dispatch_command_name(VkCommandTypeEXT type)
     case VK_COMMAND_TYPE_vkCopyImageToMemory_EXT: return "vkCopyImageToMemory";
     case VK_COMMAND_TYPE_vkMapMemory2_EXT: return "vkMapMemory2";
     case VK_COMMAND_TYPE_vkCmdPushDescriptorSetWithTemplate2_EXT: return "vkCmdPushDescriptorSetWithTemplate2";
+    case VK_COMMAND_TYPE_vkWriteSamplerDescriptorsEXT_EXT: return "vkWriteSamplerDescriptorsEXT";
+    case VK_COMMAND_TYPE_vkWriteResourceDescriptorsEXT_EXT: return "vkWriteResourceDescriptorsEXT";
     default: return "unknown";
     }
 }
 
-static void (*const vn_dispatch_table[331])(struct vn_dispatch_context *ctx, VkCommandFlagsEXT flags) = {
+static void (*const vn_dispatch_table[346])(struct vn_dispatch_context *ctx, VkCommandFlagsEXT flags) = {
     [VK_COMMAND_TYPE_vkCreateInstance_EXT] = vn_dispatch_vkCreateInstance,
     [VK_COMMAND_TYPE_vkDestroyInstance_EXT] = vn_dispatch_vkDestroyInstance,
     [VK_COMMAND_TYPE_vkEnumeratePhysicalDevices_EXT] = vn_dispatch_vkEnumeratePhysicalDevices,
@@ -569,6 +585,9 @@ static void (*const vn_dispatch_table[331])(struct vn_dispatch_context *ctx, VkC
     [VK_COMMAND_TYPE_vkCmdBeginQueryIndexedEXT_EXT] = vn_dispatch_vkCmdBeginQueryIndexedEXT,
     [VK_COMMAND_TYPE_vkCmdEndQueryIndexedEXT_EXT] = vn_dispatch_vkCmdEndQueryIndexedEXT,
     [VK_COMMAND_TYPE_vkCmdDrawIndirectByteCountEXT_EXT] = vn_dispatch_vkCmdDrawIndirectByteCountEXT,
+    [VK_COMMAND_TYPE_vkCmdDrawMeshTasksEXT_EXT] = vn_dispatch_vkCmdDrawMeshTasksEXT,
+    [VK_COMMAND_TYPE_vkCmdDrawMeshTasksIndirectEXT_EXT] = vn_dispatch_vkCmdDrawMeshTasksIndirectEXT,
+    [VK_COMMAND_TYPE_vkCmdDrawMeshTasksIndirectCountEXT_EXT] = vn_dispatch_vkCmdDrawMeshTasksIndirectCountEXT,
     [VK_COMMAND_TYPE_vkDestroyAccelerationStructureKHR_EXT] = vn_dispatch_vkDestroyAccelerationStructureKHR,
     [VK_COMMAND_TYPE_vkCmdCopyAccelerationStructureKHR_EXT] = vn_dispatch_vkCmdCopyAccelerationStructureKHR,
     [VK_COMMAND_TYPE_vkCopyAccelerationStructureKHR_EXT] = vn_dispatch_vkCopyAccelerationStructureKHR,
@@ -668,12 +687,20 @@ static void (*const vn_dispatch_table[331])(struct vn_dispatch_context *ctx, VkC
     [VK_COMMAND_TYPE_vkCmdSetDepthBias2EXT_EXT] = vn_dispatch_vkCmdSetDepthBias2EXT,
     [VK_COMMAND_TYPE_vkGetDeviceImageSubresourceLayout_EXT] = vn_dispatch_vkGetDeviceImageSubresourceLayout,
     [VK_COMMAND_TYPE_vkUnmapMemory2_EXT] = vn_dispatch_vkUnmapMemory2,
+    [VK_COMMAND_TYPE_vkGetPhysicalDeviceCooperativeMatrixPropertiesKHR_EXT] = vn_dispatch_vkGetPhysicalDeviceCooperativeMatrixPropertiesKHR,
     [VK_COMMAND_TYPE_vkCmdBindDescriptorSets2_EXT] = vn_dispatch_vkCmdBindDescriptorSets2,
     [VK_COMMAND_TYPE_vkCmdPushConstants2_EXT] = vn_dispatch_vkCmdPushConstants2,
     [VK_COMMAND_TYPE_vkCmdPushDescriptorSet2_EXT] = vn_dispatch_vkCmdPushDescriptorSet2,
     [VK_COMMAND_TYPE_vkCmdSetRenderingAttachmentLocations_EXT] = vn_dispatch_vkCmdSetRenderingAttachmentLocations,
     [VK_COMMAND_TYPE_vkCmdSetRenderingInputAttachmentIndices_EXT] = vn_dispatch_vkCmdSetRenderingInputAttachmentIndices,
     [VK_COMMAND_TYPE_vkCmdSetDepthClampRangeEXT_EXT] = vn_dispatch_vkCmdSetDepthClampRangeEXT,
+    [VK_COMMAND_TYPE_vkCmdBindSamplerHeapEXT_EXT] = vn_dispatch_vkCmdBindSamplerHeapEXT,
+    [VK_COMMAND_TYPE_vkCmdBindResourceHeapEXT_EXT] = vn_dispatch_vkCmdBindResourceHeapEXT,
+    [VK_COMMAND_TYPE_vkCmdPushDataEXT_EXT] = vn_dispatch_vkCmdPushDataEXT,
+    [VK_COMMAND_TYPE_vkRegisterCustomBorderColorEXT_EXT] = vn_dispatch_vkRegisterCustomBorderColorEXT,
+    [VK_COMMAND_TYPE_vkUnregisterCustomBorderColorEXT_EXT] = vn_dispatch_vkUnregisterCustomBorderColorEXT,
+    [VK_COMMAND_TYPE_vkGetImageOpaqueCaptureDataEXT_EXT] = vn_dispatch_vkGetImageOpaqueCaptureDataEXT,
+    [VK_COMMAND_TYPE_vkGetPhysicalDeviceDescriptorSizeEXT_EXT] = vn_dispatch_vkGetPhysicalDeviceDescriptorSizeEXT,
     [VK_COMMAND_TYPE_vkSetReplyCommandStreamMESA_EXT] = vn_dispatch_vkSetReplyCommandStreamMESA,
     [VK_COMMAND_TYPE_vkSeekReplyCommandStreamMESA_EXT] = vn_dispatch_vkSeekReplyCommandStreamMESA,
     [VK_COMMAND_TYPE_vkExecuteCommandStreamsMESA_EXT] = vn_dispatch_vkExecuteCommandStreamsMESA,
@@ -690,6 +717,8 @@ static void (*const vn_dispatch_table[331])(struct vn_dispatch_context *ctx, VkC
     [VK_COMMAND_TYPE_vkWaitRingSeqnoMESA_EXT] = vn_dispatch_vkWaitRingSeqnoMESA,
     [VK_COMMAND_TYPE_vkCopyImageToMemoryMESA_EXT] = vn_dispatch_vkCopyImageToMemoryMESA,
     [VK_COMMAND_TYPE_vkCopyMemoryToImageMESA_EXT] = vn_dispatch_vkCopyMemoryToImageMESA,
+    [VK_COMMAND_TYPE_vkWriteSamplerDescriptorMESA_EXT] = vn_dispatch_vkWriteSamplerDescriptorMESA,
+    [VK_COMMAND_TYPE_vkWriteResourceDescriptorMESA_EXT] = vn_dispatch_vkWriteResourceDescriptorMESA,
 };
 
 static inline void vn_dispatch_command(struct vn_dispatch_context *ctx)
@@ -701,7 +730,7 @@ static inline void vn_dispatch_command(struct vn_dispatch_context *ctx)
     vn_decode_VkFlags(ctx->decoder, &cmd_flags);
 
     {
-        if (cmd_type < 331 && vn_dispatch_table[cmd_type])
+        if (cmd_type < 346 && vn_dispatch_table[cmd_type])
             vn_dispatch_table[cmd_type](ctx, cmd_flags);
         else
             vn_cs_decoder_set_fatal(ctx->decoder);

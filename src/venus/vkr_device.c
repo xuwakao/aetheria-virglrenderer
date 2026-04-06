@@ -130,6 +130,31 @@ vkr_dispatch_vkCreateDevice(struct vn_dispatch_context *dispatch,
    /* append extensions for our own use */
    const char **exts = NULL;
    uint32_t ext_count = args->pCreateInfo->enabledExtensionCount;
+#ifdef __APPLE__
+   /* On macOS, external_memory_fd/dma_buf were injected to pass the guest
+    * filter but MoltenVK doesn't support them. Strip them from the guest's
+    * extension request, and don't append them to the host CreateDevice.
+    */
+   {
+      exts = malloc(sizeof(*exts) * (ext_count + 3));
+      if (!exts) {
+         args->ret = VK_ERROR_OUT_OF_HOST_MEMORY;
+         return;
+      }
+      uint32_t filtered_count = 0;
+      for (uint32_t i = 0; i < ext_count; i++) {
+         const char *name = args->pCreateInfo->ppEnabledExtensionNames[i];
+         if (strcmp(name, "VK_KHR_external_memory_fd") == 0 ||
+             strcmp(name, "VK_EXT_external_memory_dma_buf") == 0 ||
+             strcmp(name, "VK_KHR_external_fence_fd") == 0)
+            continue;
+         exts[filtered_count++] = name;
+      }
+      ext_count = filtered_count;
+      ((VkDeviceCreateInfo *)args->pCreateInfo)->ppEnabledExtensionNames = exts;
+      ((VkDeviceCreateInfo *)args->pCreateInfo)->enabledExtensionCount = ext_count;
+   }
+#else
    ext_count += physical_dev->KHR_external_memory_fd;
    ext_count += physical_dev->EXT_external_memory_dma_buf;
    ext_count += physical_dev->KHR_external_fence_fd;
@@ -153,6 +178,7 @@ vkr_dispatch_vkCreateDevice(struct vn_dispatch_context *dispatch,
       ((VkDeviceCreateInfo *)args->pCreateInfo)->ppEnabledExtensionNames = exts;
       ((VkDeviceCreateInfo *)args->pCreateInfo)->enabledExtensionCount = ext_count;
    }
+#endif
 
    struct vkr_device *dev =
       vkr_context_alloc_object(ctx, sizeof(*dev), VK_OBJECT_TYPE_DEVICE, args->pDevice);

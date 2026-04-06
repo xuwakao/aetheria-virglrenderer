@@ -291,6 +291,33 @@ vkr_physical_device_init_extensions(struct vkr_physical_device *physical_dev)
          physical_dev->KHR_external_fence_fd = false;
    }
 
+#ifdef __APPLE__
+   /* macOS has no DMA-BUF. Inject VK_KHR_external_memory_fd and
+    * VK_EXT_external_memory_dma_buf so the guest mesa Venus driver
+    * doesn't filter out the device. Actual memory sharing uses Venus's
+    * shared memory blob mechanism (use_guest_vram / blob_id_0).
+    */
+   if (!physical_dev->KHR_external_memory_fd) {
+      exts = realloc(exts, sizeof(*exts) * (advertised_count + 2));
+      if (exts) {
+         exts[advertised_count++] = (VkExtensionProperties){
+            .specVersion = 1,
+         };
+         strncpy(exts[advertised_count - 1].extensionName,
+                 "VK_KHR_external_memory_fd",
+                 VK_MAX_EXTENSION_NAME_SIZE);
+         exts[advertised_count++] = (VkExtensionProperties){
+            .specVersion = 1,
+         };
+         strncpy(exts[advertised_count - 1].extensionName,
+                 "VK_EXT_external_memory_dma_buf",
+                 VK_MAX_EXTENSION_NAME_SIZE);
+         physical_dev->KHR_external_memory_fd = true;
+         physical_dev->EXT_external_memory_dma_buf = true;
+      }
+   }
+#endif
+
    physical_dev->extensions = realloc(exts, sizeof(*exts) * advertised_count);
    physical_dev->extension_count = advertised_count;
 }
@@ -305,6 +332,17 @@ vkr_physical_device_init_properties(struct vkr_physical_device *physical_dev)
 
    VkPhysicalDeviceProperties *props = &physical_dev->properties;
    props->apiVersion = vkr_api_version_cap_minor(props->apiVersion, VKR_MAX_API_VERSION);
+
+#ifdef __APPLE__
+   /* MoltenVK reports Vulkan 1.0 even though it supports most 1.1 features
+    * as extensions. Venus requires at least 1.1 for physical devices.
+    * Override to 1.1 on macOS — MoltenVK's extension coverage is sufficient
+    * for Venus protocol to function.
+    */
+   if (props->apiVersion < VK_API_VERSION_1_1) {
+      props->apiVersion = VK_MAKE_API_VERSION(0, 1, 1, VK_API_VERSION_PATCH(props->apiVersion));
+   }
+#endif
 }
 
 static inline void

@@ -24,10 +24,16 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
+#ifndef ENABLE_RENDER_SERVER_WORKER_THREAD
 #include <sys/signalfd.h>
+#endif
 #include <sys/types.h>
 #include <sys/wait.h>
+#ifdef __APPLE__
+#include <pthread.h>
+#else
 #include <threads.h>
+#endif
 #include <unistd.h>
 
 struct minijail;
@@ -44,7 +50,11 @@ struct render_worker_jail {
 
 struct render_worker {
 #ifdef ENABLE_RENDER_SERVER_WORKER_THREAD
+#ifdef __APPLE__
+   pthread_t thread;
+#else
    thrd_t thread;
+#endif
 #else
    pid_t pid;
 #endif
@@ -321,6 +331,10 @@ render_worker_jail_drain_sigchld_fd(struct render_worker_jail *jail)
    if (jail->sigchld_fd < 0)
       return true;
 
+#ifdef __APPLE__
+   /* signalfd not available on macOS — thread worker doesn't use sigchld_fd */
+   return true;
+#else
    do {
       struct signalfd_siginfo siginfos[8];
       const ssize_t r = read(jail->sigchld_fd, siginfos, sizeof(siginfos));
@@ -334,6 +348,7 @@ render_worker_jail_drain_sigchld_fd(struct render_worker_jail *jail)
    } while (true);
 
    return true;
+#endif
 }
 
 bool
@@ -364,6 +379,22 @@ render_worker_jail_detach_workers(struct render_worker_jail *jail)
       render_worker_jail_remove_worker(jail, worker);
 }
 
+#if defined(ENABLE_RENDER_SERVER_WORKER_THREAD) && defined(__APPLE__)
+struct apple_thread_args {
+   int (*func)(void *);
+   void *data;
+};
+
+static void *
+apple_thread_trampoline(void *arg)
+{
+   struct apple_thread_args a = *(struct apple_thread_args *)arg;
+   free(arg);
+   a.func(a.data);
+   return NULL;
+}
+#endif
+
 struct render_worker *
 render_worker_create(struct render_worker_jail *jail,
                      int (*thread_func)(void *thread_data),
@@ -387,7 +418,18 @@ render_worker_create(struct render_worker_jail *jail,
    ok = worker->pid >= 0;
    (void)thread_func;
 #elif defined(ENABLE_RENDER_SERVER_WORKER_THREAD)
+#ifdef __APPLE__
+   {
+      struct apple_thread_args *targs = malloc(sizeof(*targs));
+      if (!targs) { free(worker); return NULL; }
+      targs->func = thread_func;
+      targs->data = worker->thread_data;
+      ok = pthread_create(&worker->thread, NULL, apple_thread_trampoline, targs) == 0;
+      if (!ok) free(targs);
+   }
+#else
    ok = thrd_create(&worker->thread, thread_func, worker->thread_data) == thrd_success;
+#endif
 #elif defined(ENABLE_RENDER_SERVER_WORKER_MINIJAIL)
    worker->pid = fork_minijail(jail->minijail);
    ok = worker->pid >= 0;
@@ -410,7 +452,11 @@ render_worker_destroy(struct render_worker_jail *jail, struct render_worker *wor
 
 #ifdef ENABLE_RENDER_SERVER_WORKER_THREAD
    /* we trust the thread to clean up and exit in finite time */
+#ifdef __APPLE__
+   pthread_join(worker->thread, NULL);
+#else
    thrd_join(worker->thread, NULL);
+#endif
    worker->reaped = true;
 #else
    /* kill to make sure the worker exits in finite time */
@@ -429,7 +475,11 @@ render_worker_is_record(const struct render_worker *worker)
 {
    /* return false if called from the worker itself */
 #ifdef ENABLE_RENDER_SERVER_WORKER_THREAD
+#ifdef __APPLE__
+   return !pthread_equal(worker->thread, pthread_self());
+#else
    return !thrd_equal(worker->thread, thrd_current());
+#endif
 #else
    return worker->pid > 0;
 #endif

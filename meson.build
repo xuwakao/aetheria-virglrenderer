@@ -107,7 +107,8 @@ endif
 
 with_drm_renderers = drm_renderers.length() > 0
 
-libdrm_dep = dependency('libdrm', version : '>=2.4.50', required: with_drm_renderers or get_option('venus'))
+# On Darwin, Venus works without libdrm (no DRM subsystem on macOS).
+libdrm_dep = dependency('libdrm', version : '>=2.4.50', required: with_drm_renderers or (get_option('venus') and host_machine.system() != 'darwin'))
 libdrm_amdgpu_dep = dependency('libdrm_amdgpu', version : '>=2.4.121', required: with_drm_amdgpu)
 conf_data.set('ENABLE_DRM', libdrm_dep.found())
 
@@ -399,6 +400,8 @@ if not with_host_windows
    subdir('vtest')
 endif
 
+# Render server on Darwin: patched for missing signalfd/SOCK_CLOEXEC/threads.h.
+# Uses thread-based worker (pthreads) instead of process-based (signalfd).
 if with_render_server
 subdir('server')
 endif

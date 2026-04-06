@@ -251,6 +251,23 @@ typedef enum VkCommandTypeEXT {
     VK_COMMAND_TYPE_vkGetBufferOpaqueCaptureAddressKHR_EXT = 176,
     VK_COMMAND_TYPE_vkGetDeviceMemoryOpaqueCaptureAddress_EXT = 177,
     VK_COMMAND_TYPE_vkGetDeviceMemoryOpaqueCaptureAddressKHR_EXT = 177,
+    VK_COMMAND_TYPE_vkSetReplyCommandStreamMESA_EXT = 178,
+    VK_COMMAND_TYPE_vkSeekReplyCommandStreamMESA_EXT = 179,
+    VK_COMMAND_TYPE_vkExecuteCommandStreamsMESA_EXT = 180,
+    VK_COMMAND_TYPE_vkCmdBindTransformFeedbackBuffersEXT_EXT = 181,
+    VK_COMMAND_TYPE_vkCmdBeginTransformFeedbackEXT_EXT = 182,
+    VK_COMMAND_TYPE_vkCmdEndTransformFeedbackEXT_EXT = 183,
+    VK_COMMAND_TYPE_vkCmdBeginQueryIndexedEXT_EXT = 184,
+    VK_COMMAND_TYPE_vkCmdEndQueryIndexedEXT_EXT = 185,
+    VK_COMMAND_TYPE_vkCmdDrawIndirectByteCountEXT_EXT = 186,
+    VK_COMMAND_TYPE_vkGetImageDrmFormatModifierPropertiesEXT_EXT = 187,
+    VK_COMMAND_TYPE_vkCreateRingMESA_EXT = 188,
+    VK_COMMAND_TYPE_vkDestroyRingMESA_EXT = 189,
+    VK_COMMAND_TYPE_vkNotifyRingMESA_EXT = 190,
+    VK_COMMAND_TYPE_vkWriteRingExtraMESA_EXT = 191,
+    VK_COMMAND_TYPE_vkGetMemoryResourcePropertiesMESA_EXT = 192,
+    VK_COMMAND_TYPE_vkGetMemoryFdKHR_EXT = 193,
+    VK_COMMAND_TYPE_vkGetMemoryFdPropertiesKHR_EXT = 194,
     VK_COMMAND_TYPE_vkGetPhysicalDeviceToolProperties_EXT = 196,
     VK_COMMAND_TYPE_vkGetPhysicalDeviceToolPropertiesEXT_EXT = 196,
     VK_COMMAND_TYPE_vkCreatePrivateDataSlot_EXT = 197,
@@ -325,13 +342,58 @@ typedef enum VkCommandTypeEXT {
     VK_COMMAND_TYPE_vkGetDeviceImageMemoryRequirementsKHR_EXT = 231,
     VK_COMMAND_TYPE_vkGetDeviceImageSparseMemoryRequirements_EXT = 232,
     VK_COMMAND_TYPE_vkGetDeviceImageSparseMemoryRequirementsKHR_EXT = 232,
+    VK_COMMAND_TYPE_vkCmdSetPatchControlPointsEXT_EXT = 233,
+    VK_COMMAND_TYPE_vkCmdSetLogicOpEXT_EXT = 234,
+    VK_COMMAND_TYPE_vkGetPhysicalDeviceCalibrateableTimeDomainsKHR_EXT = 235,
+    VK_COMMAND_TYPE_vkGetPhysicalDeviceCalibrateableTimeDomainsEXT_EXT = 235,
+    VK_COMMAND_TYPE_vkGetCalibratedTimestampsKHR_EXT = 236,
+    VK_COMMAND_TYPE_vkGetCalibratedTimestampsEXT_EXT = 236,
     VK_COMMAND_TYPE_vkCmdSetLineStipple_EXT = 237,
     VK_COMMAND_TYPE_vkCmdSetLineStippleKHR_EXT = 237,
     VK_COMMAND_TYPE_vkCmdSetLineStippleEXT_EXT = 237,
-    VK_COMMAND_TYPE_vkMapMemory2_EXT = 285,
-    VK_COMMAND_TYPE_vkMapMemory2KHR_EXT = 285,
-    VK_COMMAND_TYPE_vkUnmapMemory2_EXT = 286,
-    VK_COMMAND_TYPE_vkUnmapMemory2KHR_EXT = 286,
+    VK_COMMAND_TYPE_vkImportFenceFdKHR_EXT = 238,
+    VK_COMMAND_TYPE_vkGetFenceFdKHR_EXT = 239,
+    VK_COMMAND_TYPE_vkCmdBeginConditionalRenderingEXT_EXT = 240,
+    VK_COMMAND_TYPE_vkCmdEndConditionalRenderingEXT_EXT = 241,
+    VK_COMMAND_TYPE_vkImportSemaphoreFdKHR_EXT = 242,
+    VK_COMMAND_TYPE_vkGetSemaphoreFdKHR_EXT = 243,
+    VK_COMMAND_TYPE_vkResetFenceResourceMESA_EXT = 244,
+    VK_COMMAND_TYPE_vkWaitSemaphoreResourceMESA_EXT = 245,
+    VK_COMMAND_TYPE_vkImportSemaphoreResourceMESA_EXT = 246,
+    VK_COMMAND_TYPE_vkCmdDrawMultiEXT_EXT = 247,
+    VK_COMMAND_TYPE_vkCmdDrawMultiIndexedEXT_EXT = 248,
+    VK_COMMAND_TYPE_vkCmdPushDescriptorSet_EXT = 249,
+    VK_COMMAND_TYPE_vkCmdPushDescriptorSetKHR_EXT = 249,
+    VK_COMMAND_TYPE_vkCmdPushDescriptorSetWithTemplate_EXT = 250,
+    VK_COMMAND_TYPE_vkCmdPushDescriptorSetWithTemplateKHR_EXT = 250,
+    VK_COMMAND_TYPE_vkSubmitVirtqueueSeqnoMESA_EXT = 251,
+    VK_COMMAND_TYPE_vkWaitVirtqueueSeqnoMESA_EXT = 252,
+    VK_COMMAND_TYPE_vkWaitRingSeqnoMESA_EXT = 253,
+    VK_COMMAND_TYPE_vkCmdSetColorWriteEnableEXT_EXT = 254,
+    VK_COMMAND_TYPE_vkCmdSetVertexInputEXT_EXT = 255,
+    VK_COMMAND_TYPE_vkCmdSetTessellationDomainOriginEXT_EXT = 256,
+    VK_COMMAND_TYPE_vkCmdSetDepthClampEnableEXT_EXT = 257,
+    VK_COMMAND_TYPE_vkCmdSetPolygonModeEXT_EXT = 258,
+    VK_COMMAND_TYPE_vkCmdSetRasterizationSamplesEXT_EXT = 259,
+    VK_COMMAND_TYPE_vkCmdSetSampleMaskEXT_EXT = 260,
+    VK_COMMAND_TYPE_vkCmdSetAlphaToCoverageEnableEXT_EXT = 261,
+    VK_COMMAND_TYPE_vkCmdSetAlphaToOneEnableEXT_EXT = 262,
+    VK_COMMAND_TYPE_vkCmdSetLogicOpEnableEXT_EXT = 263,
+    VK_COMMAND_TYPE_vkCmdSetColorBlendEnableEXT_EXT = 264,
+    VK_COMMAND_TYPE_vkCmdSetColorBlendEquationEXT_EXT = 265,
+    VK_COMMAND_TYPE_vkCmdSetColorWriteMaskEXT_EXT = 266,
+    VK_COMMAND_TYPE_vkCmdSetRasterizationStreamEXT_EXT = 267,
+    VK_COMMAND_TYPE_vkCmdSetConservativeRasterizationModeEXT_EXT = 268,
+    VK_COMMAND_TYPE_vkCmdSetExtraPrimitiveOverestimationSizeEXT_EXT = 269,
+    VK_COMMAND_TYPE_vkCmdSetDepthClipEnableEXT_EXT = 270,
+    VK_COMMAND_TYPE_vkCmdSetSampleLocationsEnableEXT_EXT = 271,
+    VK_COMMAND_TYPE_vkCmdSetColorBlendAdvancedEXT_EXT = 272,
+    VK_COMMAND_TYPE_vkCmdSetProvokingVertexModeEXT_EXT = 273,
+    VK_COMMAND_TYPE_vkCmdSetLineRasterizationModeEXT_EXT = 274,
+    VK_COMMAND_TYPE_vkCmdSetLineStippleEnableEXT_EXT = 275,
+    VK_COMMAND_TYPE_vkCmdSetDepthClipNegativeOneToOneEXT_EXT = 276,
+    VK_COMMAND_TYPE_vkGetPhysicalDeviceFragmentShadingRatesKHR_EXT = 277,
+    VK_COMMAND_TYPE_vkCmdSetFragmentShadingRateKHR_EXT = 278,
     VK_COMMAND_TYPE_vkCmdBindIndexBuffer2_EXT = 279,
     VK_COMMAND_TYPE_vkCmdBindIndexBuffer2KHR_EXT = 279,
     VK_COMMAND_TYPE_vkGetRenderingAreaGranularity_EXT = 280,
@@ -341,10 +403,12 @@ typedef enum VkCommandTypeEXT {
     VK_COMMAND_TYPE_vkGetImageSubresourceLayout2_EXT = 282,
     VK_COMMAND_TYPE_vkGetImageSubresourceLayout2KHR_EXT = 282,
     VK_COMMAND_TYPE_vkGetImageSubresourceLayout2EXT_EXT = 282,
-    VK_COMMAND_TYPE_vkCmdPushDescriptorSet_EXT = 249,
-    VK_COMMAND_TYPE_vkCmdPushDescriptorSetKHR_EXT = 249,
-    VK_COMMAND_TYPE_vkCmdPushDescriptorSetWithTemplate_EXT = 250,
-    VK_COMMAND_TYPE_vkCmdPushDescriptorSetWithTemplateKHR_EXT = 250,
+    VK_COMMAND_TYPE_vkCmdSetSampleLocationsEXT_EXT = 283,
+    VK_COMMAND_TYPE_vkGetPhysicalDeviceMultisamplePropertiesEXT_EXT = 284,
+    VK_COMMAND_TYPE_vkMapMemory2_EXT = 285,
+    VK_COMMAND_TYPE_vkMapMemory2KHR_EXT = 285,
+    VK_COMMAND_TYPE_vkUnmapMemory2_EXT = 286,
+    VK_COMMAND_TYPE_vkUnmapMemory2KHR_EXT = 286,
     VK_COMMAND_TYPE_vkCmdSetRenderingAttachmentLocations_EXT = 287,
     VK_COMMAND_TYPE_vkCmdSetRenderingAttachmentLocationsKHR_EXT = 287,
     VK_COMMAND_TYPE_vkCmdSetRenderingInputAttachmentIndices_EXT = 288,
@@ -365,22 +429,13 @@ typedef enum VkCommandTypeEXT {
     VK_COMMAND_TYPE_vkCopyImageToImageEXT_EXT = 295,
     VK_COMMAND_TYPE_vkTransitionImageLayout_EXT = 296,
     VK_COMMAND_TYPE_vkTransitionImageLayoutEXT_EXT = 296,
-    VK_COMMAND_TYPE_vkCmdBindTransformFeedbackBuffersEXT_EXT = 181,
-    VK_COMMAND_TYPE_vkCmdBeginTransformFeedbackEXT_EXT = 182,
-    VK_COMMAND_TYPE_vkCmdEndTransformFeedbackEXT_EXT = 183,
-    VK_COMMAND_TYPE_vkCmdBeginQueryIndexedEXT_EXT = 184,
-    VK_COMMAND_TYPE_vkCmdEndQueryIndexedEXT_EXT = 185,
-    VK_COMMAND_TYPE_vkCmdDrawIndirectByteCountEXT_EXT = 186,
-    VK_COMMAND_TYPE_vkGetMemoryFdKHR_EXT = 193,
-    VK_COMMAND_TYPE_vkGetMemoryFdPropertiesKHR_EXT = 194,
-    VK_COMMAND_TYPE_vkImportSemaphoreFdKHR_EXT = 242,
-    VK_COMMAND_TYPE_vkGetSemaphoreFdKHR_EXT = 243,
-    VK_COMMAND_TYPE_vkCmdBeginConditionalRenderingEXT_EXT = 240,
-    VK_COMMAND_TYPE_vkCmdEndConditionalRenderingEXT_EXT = 241,
-    VK_COMMAND_TYPE_vkImportFenceFdKHR_EXT = 238,
-    VK_COMMAND_TYPE_vkGetFenceFdKHR_EXT = 239,
-    VK_COMMAND_TYPE_vkCmdSetSampleLocationsEXT_EXT = 283,
-    VK_COMMAND_TYPE_vkGetPhysicalDeviceMultisamplePropertiesEXT_EXT = 284,
+    VK_COMMAND_TYPE_vkCopyImageToMemoryMESA_EXT = 297,
+    VK_COMMAND_TYPE_vkCopyMemoryToImageMESA_EXT = 298,
+    VK_COMMAND_TYPE_vkCreateDeferredOperationKHR_EXT = 299,
+    VK_COMMAND_TYPE_vkDestroyDeferredOperationKHR_EXT = 300,
+    VK_COMMAND_TYPE_vkGetDeferredOperationMaxConcurrencyKHR_EXT = 301,
+    VK_COMMAND_TYPE_vkGetDeferredOperationResultKHR_EXT = 302,
+    VK_COMMAND_TYPE_vkDeferredOperationJoinKHR_EXT = 303,
     VK_COMMAND_TYPE_vkCreateAccelerationStructureKHR_EXT = 304,
     VK_COMMAND_TYPE_vkDestroyAccelerationStructureKHR_EXT = 305,
     VK_COMMAND_TYPE_vkCmdBuildAccelerationStructuresKHR_EXT = 306,
@@ -405,65 +460,25 @@ typedef enum VkCommandTypeEXT {
     VK_COMMAND_TYPE_vkCmdTraceRaysIndirectKHR_EXT = 324,
     VK_COMMAND_TYPE_vkGetRayTracingShaderGroupStackSizeKHR_EXT = 325,
     VK_COMMAND_TYPE_vkCmdSetRayTracingPipelineStackSizeKHR_EXT = 326,
-    VK_COMMAND_TYPE_vkGetImageDrmFormatModifierPropertiesEXT_EXT = 187,
-    VK_COMMAND_TYPE_vkGetPhysicalDeviceCalibrateableTimeDomainsKHR_EXT = 235,
-    VK_COMMAND_TYPE_vkGetPhysicalDeviceCalibrateableTimeDomainsEXT_EXT = 235,
-    VK_COMMAND_TYPE_vkGetCalibratedTimestampsKHR_EXT = 236,
-    VK_COMMAND_TYPE_vkGetCalibratedTimestampsEXT_EXT = 236,
-    VK_COMMAND_TYPE_vkGetPhysicalDeviceFragmentShadingRatesKHR_EXT = 277,
-    VK_COMMAND_TYPE_vkCmdSetFragmentShadingRateKHR_EXT = 278,
-    VK_COMMAND_TYPE_vkCreateDeferredOperationKHR_EXT = 299,
-    VK_COMMAND_TYPE_vkDestroyDeferredOperationKHR_EXT = 300,
-    VK_COMMAND_TYPE_vkGetDeferredOperationMaxConcurrencyKHR_EXT = 301,
-    VK_COMMAND_TYPE_vkGetDeferredOperationResultKHR_EXT = 302,
-    VK_COMMAND_TYPE_vkDeferredOperationJoinKHR_EXT = 303,
-    VK_COMMAND_TYPE_vkCmdSetDepthBias2EXT_EXT = 328,
-    VK_COMMAND_TYPE_vkCmdSetVertexInputEXT_EXT = 255,
-    VK_COMMAND_TYPE_vkCmdSetPatchControlPointsEXT_EXT = 233,
-    VK_COMMAND_TYPE_vkCmdSetLogicOpEXT_EXT = 234,
-    VK_COMMAND_TYPE_vkCmdSetColorWriteEnableEXT_EXT = 254,
     VK_COMMAND_TYPE_vkCmdTraceRaysIndirect2KHR_EXT = 327,
-    VK_COMMAND_TYPE_vkCmdDrawMultiEXT_EXT = 247,
-    VK_COMMAND_TYPE_vkCmdDrawMultiIndexedEXT_EXT = 248,
-    VK_COMMAND_TYPE_vkCmdSetDepthClampEnableEXT_EXT = 257,
-    VK_COMMAND_TYPE_vkCmdSetPolygonModeEXT_EXT = 258,
-    VK_COMMAND_TYPE_vkCmdSetRasterizationSamplesEXT_EXT = 259,
-    VK_COMMAND_TYPE_vkCmdSetSampleMaskEXT_EXT = 260,
-    VK_COMMAND_TYPE_vkCmdSetAlphaToCoverageEnableEXT_EXT = 261,
-    VK_COMMAND_TYPE_vkCmdSetAlphaToOneEnableEXT_EXT = 262,
-    VK_COMMAND_TYPE_vkCmdSetLogicOpEnableEXT_EXT = 263,
-    VK_COMMAND_TYPE_vkCmdSetColorBlendEnableEXT_EXT = 264,
-    VK_COMMAND_TYPE_vkCmdSetColorBlendEquationEXT_EXT = 265,
-    VK_COMMAND_TYPE_vkCmdSetColorWriteMaskEXT_EXT = 266,
-    VK_COMMAND_TYPE_vkCmdSetTessellationDomainOriginEXT_EXT = 256,
-    VK_COMMAND_TYPE_vkCmdSetRasterizationStreamEXT_EXT = 267,
-    VK_COMMAND_TYPE_vkCmdSetConservativeRasterizationModeEXT_EXT = 268,
-    VK_COMMAND_TYPE_vkCmdSetExtraPrimitiveOverestimationSizeEXT_EXT = 269,
-    VK_COMMAND_TYPE_vkCmdSetDepthClipEnableEXT_EXT = 270,
-    VK_COMMAND_TYPE_vkCmdSetSampleLocationsEnableEXT_EXT = 271,
-    VK_COMMAND_TYPE_vkCmdSetColorBlendAdvancedEXT_EXT = 272,
-    VK_COMMAND_TYPE_vkCmdSetProvokingVertexModeEXT_EXT = 273,
-    VK_COMMAND_TYPE_vkCmdSetLineRasterizationModeEXT_EXT = 274,
-    VK_COMMAND_TYPE_vkCmdSetLineStippleEnableEXT_EXT = 275,
-    VK_COMMAND_TYPE_vkCmdSetDepthClipNegativeOneToOneEXT_EXT = 276,
+    VK_COMMAND_TYPE_vkCmdSetDepthBias2EXT_EXT = 328,
     VK_COMMAND_TYPE_vkCmdSetAttachmentFeedbackLoopEnableEXT_EXT = 329,
     VK_COMMAND_TYPE_vkCmdSetDepthClampRangeEXT_EXT = 330,
-    VK_COMMAND_TYPE_vkSetReplyCommandStreamMESA_EXT = 178,
-    VK_COMMAND_TYPE_vkSeekReplyCommandStreamMESA_EXT = 179,
-    VK_COMMAND_TYPE_vkExecuteCommandStreamsMESA_EXT = 180,
-    VK_COMMAND_TYPE_vkCreateRingMESA_EXT = 188,
-    VK_COMMAND_TYPE_vkDestroyRingMESA_EXT = 189,
-    VK_COMMAND_TYPE_vkNotifyRingMESA_EXT = 190,
-    VK_COMMAND_TYPE_vkWriteRingExtraMESA_EXT = 191,
-    VK_COMMAND_TYPE_vkGetMemoryResourcePropertiesMESA_EXT = 192,
-    VK_COMMAND_TYPE_vkResetFenceResourceMESA_EXT = 244,
-    VK_COMMAND_TYPE_vkWaitSemaphoreResourceMESA_EXT = 245,
-    VK_COMMAND_TYPE_vkImportSemaphoreResourceMESA_EXT = 246,
-    VK_COMMAND_TYPE_vkSubmitVirtqueueSeqnoMESA_EXT = 251,
-    VK_COMMAND_TYPE_vkWaitVirtqueueSeqnoMESA_EXT = 252,
-    VK_COMMAND_TYPE_vkWaitRingSeqnoMESA_EXT = 253,
-    VK_COMMAND_TYPE_vkCopyImageToMemoryMESA_EXT = 297,
-    VK_COMMAND_TYPE_vkCopyMemoryToImageMESA_EXT = 298,
+    VK_COMMAND_TYPE_vkGetPhysicalDeviceCooperativeMatrixPropertiesKHR_EXT = 331,
+    VK_COMMAND_TYPE_vkCmdDrawMeshTasksEXT_EXT = 332,
+    VK_COMMAND_TYPE_vkCmdDrawMeshTasksIndirectEXT_EXT = 333,
+    VK_COMMAND_TYPE_vkCmdDrawMeshTasksIndirectCountEXT_EXT = 334,
+    VK_COMMAND_TYPE_vkWriteSamplerDescriptorMESA_EXT = 335,
+    VK_COMMAND_TYPE_vkWriteResourceDescriptorMESA_EXT = 336,
+    VK_COMMAND_TYPE_vkWriteSamplerDescriptorsEXT_EXT = 337,
+    VK_COMMAND_TYPE_vkWriteResourceDescriptorsEXT_EXT = 338,
+    VK_COMMAND_TYPE_vkCmdBindSamplerHeapEXT_EXT = 339,
+    VK_COMMAND_TYPE_vkCmdBindResourceHeapEXT_EXT = 340,
+    VK_COMMAND_TYPE_vkCmdPushDataEXT_EXT = 341,
+    VK_COMMAND_TYPE_vkGetImageOpaqueCaptureDataEXT_EXT = 342,
+    VK_COMMAND_TYPE_vkGetPhysicalDeviceDescriptorSizeEXT_EXT = 343,
+    VK_COMMAND_TYPE_vkRegisterCustomBorderColorEXT_EXT = 344,
+    VK_COMMAND_TYPE_vkUnregisterCustomBorderColorEXT_EXT = 345,
 } VkCommandTypeEXT;
 
 typedef enum VkCommandFlagBitsEXT {
@@ -2103,6 +2118,31 @@ struct vn_command_vkCmdDrawIndirectByteCountEXT {
     uint32_t vertexStride;
 };
 
+struct vn_command_vkCmdDrawMeshTasksEXT {
+    VkCommandBuffer commandBuffer;
+    uint32_t groupCountX;
+    uint32_t groupCountY;
+    uint32_t groupCountZ;
+};
+
+struct vn_command_vkCmdDrawMeshTasksIndirectEXT {
+    VkCommandBuffer commandBuffer;
+    VkBuffer buffer;
+    VkDeviceSize offset;
+    uint32_t drawCount;
+    uint32_t stride;
+};
+
+struct vn_command_vkCmdDrawMeshTasksIndirectCountEXT {
+    VkCommandBuffer commandBuffer;
+    VkBuffer buffer;
+    VkDeviceSize offset;
+    VkBuffer countBuffer;
+    VkDeviceSize countBufferOffset;
+    uint32_t maxDrawCount;
+    uint32_t stride;
+};
+
 struct vn_command_vkDestroyAccelerationStructureKHR {
     VkDevice device;
     VkAccelerationStructureKHR accelerationStructure;
@@ -2796,6 +2836,14 @@ struct vn_command_vkUnmapMemory2 {
     VkResult ret;
 };
 
+struct vn_command_vkGetPhysicalDeviceCooperativeMatrixPropertiesKHR {
+    VkPhysicalDevice physicalDevice;
+    uint32_t* pPropertyCount;
+    VkCooperativeMatrixPropertiesKHR* pProperties;
+
+    VkResult ret;
+};
+
 struct vn_command_vkCmdBindDescriptorSets2 {
     VkCommandBuffer commandBuffer;
     const VkBindDescriptorSetsInfo* pBindDescriptorSetsInfo;
@@ -2830,6 +2878,69 @@ struct vn_command_vkCmdSetDepthClampRangeEXT {
     VkCommandBuffer commandBuffer;
     VkDepthClampModeEXT depthClampMode;
     const VkDepthClampRangeEXT* pDepthClampRange;
+};
+
+struct vn_command_vkWriteSamplerDescriptorsEXT {
+    VkDevice device;
+    uint32_t samplerCount;
+    const VkSamplerCreateInfo* pSamplers;
+    const VkHostAddressRangeEXT* pDescriptors;
+
+    VkResult ret;
+};
+
+struct vn_command_vkWriteResourceDescriptorsEXT {
+    VkDevice device;
+    uint32_t resourceCount;
+    const VkResourceDescriptorInfoEXT* pResources;
+    const VkHostAddressRangeEXT* pDescriptors;
+
+    VkResult ret;
+};
+
+struct vn_command_vkCmdBindSamplerHeapEXT {
+    VkCommandBuffer commandBuffer;
+    const VkBindHeapInfoEXT* pBindInfo;
+};
+
+struct vn_command_vkCmdBindResourceHeapEXT {
+    VkCommandBuffer commandBuffer;
+    const VkBindHeapInfoEXT* pBindInfo;
+};
+
+struct vn_command_vkCmdPushDataEXT {
+    VkCommandBuffer commandBuffer;
+    const VkPushDataInfoEXT* pPushDataInfo;
+};
+
+struct vn_command_vkRegisterCustomBorderColorEXT {
+    VkDevice device;
+    const VkSamplerCustomBorderColorCreateInfoEXT* pBorderColor;
+    VkBool32 requestIndex;
+    uint32_t* pIndex;
+
+    VkResult ret;
+};
+
+struct vn_command_vkUnregisterCustomBorderColorEXT {
+    VkDevice device;
+    uint32_t index;
+};
+
+struct vn_command_vkGetImageOpaqueCaptureDataEXT {
+    VkDevice device;
+    uint32_t imageCount;
+    const VkImage* pImages;
+    VkHostAddressRangeEXT* pDatas;
+
+    VkResult ret;
+};
+
+struct vn_command_vkGetPhysicalDeviceDescriptorSizeEXT {
+    VkPhysicalDevice physicalDevice;
+    VkDescriptorType descriptorType;
+
+    VkDeviceSize ret;
 };
 
 struct vn_command_vkSetReplyCommandStreamMESA {
@@ -2919,6 +3030,24 @@ struct vn_command_vkCopyImageToMemoryMESA {
 struct vn_command_vkCopyMemoryToImageMESA {
     VkDevice device;
     const VkCopyMemoryToImageInfoMESA* pCopyMemoryToImageInfo;
+
+    VkResult ret;
+};
+
+struct vn_command_vkWriteSamplerDescriptorMESA {
+    VkDevice device;
+    const VkSamplerCreateInfo* pSampler;
+    size_t dataSize;
+    void* pData;
+
+    VkResult ret;
+};
+
+struct vn_command_vkWriteResourceDescriptorMESA {
+    VkDevice device;
+    const VkResourceDescriptorInfoEXT* pResource;
+    size_t dataSize;
+    void* pData;
 
     VkResult ret;
 };
@@ -3132,6 +3261,9 @@ struct vn_dispatch_context {
     void (*dispatch_vkCmdBeginQueryIndexedEXT)(struct vn_dispatch_context *ctx, struct vn_command_vkCmdBeginQueryIndexedEXT *args);
     void (*dispatch_vkCmdEndQueryIndexedEXT)(struct vn_dispatch_context *ctx, struct vn_command_vkCmdEndQueryIndexedEXT *args);
     void (*dispatch_vkCmdDrawIndirectByteCountEXT)(struct vn_dispatch_context *ctx, struct vn_command_vkCmdDrawIndirectByteCountEXT *args);
+    void (*dispatch_vkCmdDrawMeshTasksEXT)(struct vn_dispatch_context *ctx, struct vn_command_vkCmdDrawMeshTasksEXT *args);
+    void (*dispatch_vkCmdDrawMeshTasksIndirectEXT)(struct vn_dispatch_context *ctx, struct vn_command_vkCmdDrawMeshTasksIndirectEXT *args);
+    void (*dispatch_vkCmdDrawMeshTasksIndirectCountEXT)(struct vn_dispatch_context *ctx, struct vn_command_vkCmdDrawMeshTasksIndirectCountEXT *args);
     void (*dispatch_vkDestroyAccelerationStructureKHR)(struct vn_dispatch_context *ctx, struct vn_command_vkDestroyAccelerationStructureKHR *args);
     void (*dispatch_vkCmdCopyAccelerationStructureKHR)(struct vn_dispatch_context *ctx, struct vn_command_vkCmdCopyAccelerationStructureKHR *args);
     void (*dispatch_vkCopyAccelerationStructureKHR)(struct vn_dispatch_context *ctx, struct vn_command_vkCopyAccelerationStructureKHR *args);
@@ -3237,6 +3369,7 @@ struct vn_dispatch_context {
     void (*dispatch_vkGetDeviceImageSubresourceLayout)(struct vn_dispatch_context *ctx, struct vn_command_vkGetDeviceImageSubresourceLayout *args);
     void (*dispatch_vkMapMemory2)(struct vn_dispatch_context *ctx, struct vn_command_vkMapMemory2 *args);
     void (*dispatch_vkUnmapMemory2)(struct vn_dispatch_context *ctx, struct vn_command_vkUnmapMemory2 *args);
+    void (*dispatch_vkGetPhysicalDeviceCooperativeMatrixPropertiesKHR)(struct vn_dispatch_context *ctx, struct vn_command_vkGetPhysicalDeviceCooperativeMatrixPropertiesKHR *args);
     void (*dispatch_vkCmdBindDescriptorSets2)(struct vn_dispatch_context *ctx, struct vn_command_vkCmdBindDescriptorSets2 *args);
     void (*dispatch_vkCmdPushConstants2)(struct vn_dispatch_context *ctx, struct vn_command_vkCmdPushConstants2 *args);
     void (*dispatch_vkCmdPushDescriptorSet2)(struct vn_dispatch_context *ctx, struct vn_command_vkCmdPushDescriptorSet2 *args);
@@ -3244,6 +3377,15 @@ struct vn_dispatch_context {
     void (*dispatch_vkCmdSetRenderingAttachmentLocations)(struct vn_dispatch_context *ctx, struct vn_command_vkCmdSetRenderingAttachmentLocations *args);
     void (*dispatch_vkCmdSetRenderingInputAttachmentIndices)(struct vn_dispatch_context *ctx, struct vn_command_vkCmdSetRenderingInputAttachmentIndices *args);
     void (*dispatch_vkCmdSetDepthClampRangeEXT)(struct vn_dispatch_context *ctx, struct vn_command_vkCmdSetDepthClampRangeEXT *args);
+    void (*dispatch_vkWriteSamplerDescriptorsEXT)(struct vn_dispatch_context *ctx, struct vn_command_vkWriteSamplerDescriptorsEXT *args);
+    void (*dispatch_vkWriteResourceDescriptorsEXT)(struct vn_dispatch_context *ctx, struct vn_command_vkWriteResourceDescriptorsEXT *args);
+    void (*dispatch_vkCmdBindSamplerHeapEXT)(struct vn_dispatch_context *ctx, struct vn_command_vkCmdBindSamplerHeapEXT *args);
+    void (*dispatch_vkCmdBindResourceHeapEXT)(struct vn_dispatch_context *ctx, struct vn_command_vkCmdBindResourceHeapEXT *args);
+    void (*dispatch_vkCmdPushDataEXT)(struct vn_dispatch_context *ctx, struct vn_command_vkCmdPushDataEXT *args);
+    void (*dispatch_vkRegisterCustomBorderColorEXT)(struct vn_dispatch_context *ctx, struct vn_command_vkRegisterCustomBorderColorEXT *args);
+    void (*dispatch_vkUnregisterCustomBorderColorEXT)(struct vn_dispatch_context *ctx, struct vn_command_vkUnregisterCustomBorderColorEXT *args);
+    void (*dispatch_vkGetImageOpaqueCaptureDataEXT)(struct vn_dispatch_context *ctx, struct vn_command_vkGetImageOpaqueCaptureDataEXT *args);
+    void (*dispatch_vkGetPhysicalDeviceDescriptorSizeEXT)(struct vn_dispatch_context *ctx, struct vn_command_vkGetPhysicalDeviceDescriptorSizeEXT *args);
     void (*dispatch_vkSetReplyCommandStreamMESA)(struct vn_dispatch_context *ctx, struct vn_command_vkSetReplyCommandStreamMESA *args);
     void (*dispatch_vkSeekReplyCommandStreamMESA)(struct vn_dispatch_context *ctx, struct vn_command_vkSeekReplyCommandStreamMESA *args);
     void (*dispatch_vkExecuteCommandStreamsMESA)(struct vn_dispatch_context *ctx, struct vn_command_vkExecuteCommandStreamsMESA *args);
@@ -3260,6 +3402,8 @@ struct vn_dispatch_context {
     void (*dispatch_vkWaitRingSeqnoMESA)(struct vn_dispatch_context *ctx, struct vn_command_vkWaitRingSeqnoMESA *args);
     void (*dispatch_vkCopyImageToMemoryMESA)(struct vn_dispatch_context *ctx, struct vn_command_vkCopyImageToMemoryMESA *args);
     void (*dispatch_vkCopyMemoryToImageMESA)(struct vn_dispatch_context *ctx, struct vn_command_vkCopyMemoryToImageMESA *args);
+    void (*dispatch_vkWriteSamplerDescriptorMESA)(struct vn_dispatch_context *ctx, struct vn_command_vkWriteSamplerDescriptorMESA *args);
+    void (*dispatch_vkWriteResourceDescriptorMESA)(struct vn_dispatch_context *ctx, struct vn_command_vkWriteResourceDescriptorMESA *args);
 };
 
 static inline void vn_dispatch_debug_log(struct vn_dispatch_context *ctx, const char *format, ...)
