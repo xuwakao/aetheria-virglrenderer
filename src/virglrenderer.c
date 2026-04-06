@@ -60,6 +60,7 @@
 
 #ifdef __APPLE__
 #include "venus/vkr_renderer.h"
+#include "venus/vkr_device_memory.h"
 #include "util/os_file.h"
 #endif
 
@@ -1429,7 +1430,26 @@ int virgl_renderer_resource_map(uint32_t res_handle, void **out_map, uint64_t *o
 
       switch (export_fd_type) {
       case VIRGL_RESOURCE_FD_DMABUF:
+         map = mmap(NULL, res->map_size, PROT_WRITE | PROT_READ, MAP_SHARED, fd, 0);
+         map_size = res->map_size;
+         break;
       case VIRGL_RESOURCE_FD_SHM:
+#ifdef __APPLE__
+         {
+            /* Zero-copy: return the vkMapMemory host_ptr directly instead of
+             * mmap'ing the SHM fd. This gives the guest direct CPU/GPU coherent
+             * access to MoltenVK Metal shared storage via hv_vm_map.
+             */
+            /* declared in vkr_device_memory.h */
+            uint64_t hp_size = 0;
+            void *hp = vkr_apple_lookup_host_ptr(res->res_id, &hp_size);
+            if (hp) {
+               map = hp;
+               map_size = hp_size;
+               break;
+            }
+         }
+#endif
          map = mmap(NULL, res->map_size, PROT_WRITE | PROT_READ, MAP_SHARED, fd, 0);
          map_size = res->map_size;
          break;

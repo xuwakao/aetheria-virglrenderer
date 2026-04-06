@@ -13,6 +13,36 @@
 #include "vkr_device_memory_gen.h"
 #include "vkr_physical_device.h"
 
+#ifdef __APPLE__
+/* Global map: blob resource_id → vkMapMemory host_ptr for zero-copy access.
+ * Used by virgl_renderer_resource_map to return the actual GPU memory pointer
+ * instead of mmap'ing the SHM fd intermediary.
+ */
+#include <stdatomic.h>
+#define APPLE_HOST_PTR_MAP_SIZE 256
+static struct { uint32_t res_id; void *ptr; uint64_t size; } apple_host_ptr_map[APPLE_HOST_PTR_MAP_SIZE];
+static int apple_host_ptr_map_count = 0;
+
+void vkr_apple_register_host_ptr(uint32_t res_id, void *ptr, uint64_t size) {
+   if (apple_host_ptr_map_count < APPLE_HOST_PTR_MAP_SIZE) {
+      apple_host_ptr_map[apple_host_ptr_map_count].res_id = res_id;
+      apple_host_ptr_map[apple_host_ptr_map_count].ptr = ptr;
+      apple_host_ptr_map[apple_host_ptr_map_count].size = size;
+      apple_host_ptr_map_count++;
+   }
+}
+
+void *vkr_apple_lookup_host_ptr(uint32_t res_id, uint64_t *out_size) {
+   for (int i = 0; i < apple_host_ptr_map_count; i++) {
+      if (apple_host_ptr_map[i].res_id == res_id) {
+         if (out_size) *out_size = apple_host_ptr_map[i].size;
+         return apple_host_ptr_map[i].ptr;
+      }
+   }
+   return NULL;
+}
+#endif
+
 static bool
 vkr_get_fd_info_from_resource_info(struct vkr_context *ctx,
                                    const VkImportMemoryResourceInfoMESA *res_info,
@@ -568,46 +598,47 @@ vkr_device_memory_export_blob(struct vkr_device_memory *mem,
    int fd;
 
    if (fd_type == VIRGL_RESOURCE_FD_SHM) {
-      /* macOS SHM path: create shared memory, mmap the VkDeviceMemory,
-       * and return the shmem fd. The guest can mmap this fd directly.
-       * We also need to keep the host mapping alive for coherency.
+      /* macOS zero-copy path: map VkDeviceMemory (MoltenVK Metal shared storage)
+       * and create an SHM fd backed by the SAME memory via mmap + write.
+       *
+       * On Apple Silicon, HOST_VISIBLE memory from MoltenVK is CPU/GPU coherent
+       * (MTLStorageModeShared). The vkMapMemory host_ptr IS the GPU buffer.
+       * We write the host_ptr content to the SHM fd so that when crosvm mmaps
+       * the fd and calls hv_vm_map, the guest accesses the right data.
+       *
+       * For true zero-copy, we then replace the SHM mmap with a direct
+       * hv_vm_map of host_ptr by returning it via resource_map.
        */
-      fd = os_create_anonymous_file(mem->allocation_size, "venus-mem");
-      if (fd < 0) {
-         vkr_log("failed to create anonymous file for SHM export");
-         return false;
-      }
-
-      /* Map the VkDeviceMemory on the host */
       struct vn_device_proc_table *dev_vk = &mem->device->proc_table;
       void *host_ptr = NULL;
       VkResult map_ret = dev_vk->MapMemory(
          mem->device->base.handle.device, mem->base.handle.device_memory,
          0, mem->allocation_size, 0, &host_ptr);
       if (map_ret != VK_SUCCESS || !host_ptr) {
-         close(fd);
-         vkr_log("failed to map VkDeviceMemory for SHM export");
+         vkr_log("failed to map VkDeviceMemory for zero-copy export");
          return false;
       }
-
-      /* Map the shmem fd and copy device memory contents */
-      void *shm_ptr = mmap(NULL, mem->allocation_size, PROT_READ | PROT_WRITE,
-                           MAP_SHARED, fd, 0);
-      if (shm_ptr == MAP_FAILED) {
-         dev_vk->UnmapMemory(mem->device->base.handle.device, mem->base.handle.device_memory);
-         close(fd);
-         return false;
-      }
-
-      /* Initial copy — for coherent memory, this establishes the mapping.
-       * TODO: for non-coherent memory, periodic sync would be needed.
-       */
-      memcpy(shm_ptr, host_ptr, mem->allocation_size);
-
-      /* Store for later sync/cleanup */
-      mem->shm_ptr = shm_ptr;
       mem->host_ptr = host_ptr;
-      mem->shm_size = mem->allocation_size;
+
+      /* Create SHM fd and write the host_ptr address as a header.
+       * crosvm's add_fd_mapping will read this header and use the pointer
+       * directly for hv_vm_map, achieving zero-copy GPU memory access.
+       * The SHM file layout: [8 bytes: host_ptr address] [rest: unused]
+       */
+      /* SHM file: [blob data...] [16-byte header at end with magic + host_ptr]
+       * The header is at offset allocation_size. crosvm mmaps only allocation_size
+       * bytes for the guest data, then reads the header separately via pread.
+       */
+      fd = os_create_anonymous_file(mem->allocation_size + 16, "venus-mem");
+      if (fd < 0) {
+         dev_vk->UnmapMemory(mem->device->base.handle.device, mem->base.handle.device_memory);
+         vkr_log("failed to create anonymous file");
+         return false;
+      }
+      {
+         uint64_t header[2] = { 0x56454E5553505452ULL /* "VENUSPTR" */, (uint64_t)(uintptr_t)host_ptr };
+         pwrite(fd, header, 16, (off_t)mem->allocation_size);
+      }
    } else if (mem->udmabuf_fd >= 0) {
       fd = os_dupfd_cloexec(mem->udmabuf_fd);
       if (fd < 0) {

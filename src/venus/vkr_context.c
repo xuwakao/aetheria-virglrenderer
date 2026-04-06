@@ -332,6 +332,13 @@ vkr_context_create_resource_from_device_memory(struct vkr_context *ctx,
    if (!vkr_device_memory_export_blob(mem, blob_size, blob_flags, &blob))
       return false;
 
+#ifdef __APPLE__
+   /* Register the GPU host_ptr for zero-copy mapping. virgl_renderer_resource_map
+    * will return this pointer so crosvm can hv_vm_map it directly to the guest. */
+   if (mem->host_ptr)
+      vkr_apple_register_host_ptr(res_id, mem->host_ptr, mem->allocation_size);
+#endif
+
    /* For CROSS_DEVICE, store a dup'ed fd in vkr_resource for:
     * - vkAllocateMemory for dma_buf import
     * - vkGetMemoryFdPropertiesKHR for dma_buf fd properties query
