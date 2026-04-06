@@ -18,23 +18,41 @@
  * Used by virgl_renderer_resource_map to return the actual GPU memory pointer
  * instead of mmap'ing the SHM fd intermediary.
  */
-#include <stdatomic.h>
 #define APPLE_HOST_PTR_MAP_SIZE 256
-static struct { uint32_t res_id; void *ptr; uint64_t size; } apple_host_ptr_map[APPLE_HOST_PTR_MAP_SIZE];
-static int apple_host_ptr_map_count = 0;
+
+struct apple_host_ptr_entry {
+   uint32_t res_id;
+   void *ptr;
+   uint64_t size;
+   bool active;
+};
+
+static struct apple_host_ptr_entry apple_host_ptr_map[APPLE_HOST_PTR_MAP_SIZE];
 
 void vkr_apple_register_host_ptr(uint32_t res_id, void *ptr, uint64_t size) {
-   if (apple_host_ptr_map_count < APPLE_HOST_PTR_MAP_SIZE) {
-      apple_host_ptr_map[apple_host_ptr_map_count].res_id = res_id;
-      apple_host_ptr_map[apple_host_ptr_map_count].ptr = ptr;
-      apple_host_ptr_map[apple_host_ptr_map_count].size = size;
-      apple_host_ptr_map_count++;
+   /* Reuse inactive slot first */
+   for (int i = 0; i < APPLE_HOST_PTR_MAP_SIZE; i++) {
+      if (!apple_host_ptr_map[i].active) {
+         apple_host_ptr_map[i] = (struct apple_host_ptr_entry){
+            .res_id = res_id, .ptr = ptr, .size = size, .active = true };
+         return;
+      }
+   }
+   vkr_log("apple_host_ptr_map full (%d entries)", APPLE_HOST_PTR_MAP_SIZE);
+}
+
+void vkr_apple_unregister_host_ptr(uint32_t res_id) {
+   for (int i = 0; i < APPLE_HOST_PTR_MAP_SIZE; i++) {
+      if (apple_host_ptr_map[i].active && apple_host_ptr_map[i].res_id == res_id) {
+         apple_host_ptr_map[i].active = false;
+         return;
+      }
    }
 }
 
 void *vkr_apple_lookup_host_ptr(uint32_t res_id, uint64_t *out_size) {
-   for (int i = 0; i < apple_host_ptr_map_count; i++) {
-      if (apple_host_ptr_map[i].res_id == res_id) {
+   for (int i = 0; i < APPLE_HOST_PTR_MAP_SIZE; i++) {
+      if (apple_host_ptr_map[i].active && apple_host_ptr_map[i].res_id == res_id) {
          if (out_size) *out_size = apple_host_ptr_map[i].size;
          return apple_host_ptr_map[i].ptr;
       }
@@ -519,6 +537,14 @@ vkr_device_memory_release(struct vkr_device_memory *mem)
       vkr_gbm_bo_destroy(mem->gbm_bo);
    if (mem->udmabuf_fd >= 0)
       close(mem->udmabuf_fd);
+#ifdef __APPLE__
+   if (mem->host_ptr) {
+      struct vn_device_proc_table *dev_vk = &mem->device->proc_table;
+      dev_vk->UnmapMemory(mem->device->base.handle.device,
+                          mem->base.handle.device_memory);
+      mem->host_ptr = NULL;
+   }
+#endif
 }
 
 bool

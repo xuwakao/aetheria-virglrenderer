@@ -51,6 +51,7 @@ vkr_device_memory_export_blob(struct vkr_device_memory *mem,
 
 #ifdef __APPLE__
 void vkr_apple_register_host_ptr(uint32_t res_id, void *ptr, uint64_t size);
+void vkr_apple_unregister_host_ptr(uint32_t res_id);
 void *vkr_apple_lookup_host_ptr(uint32_t res_id, uint64_t *out_size);
 #endif
 

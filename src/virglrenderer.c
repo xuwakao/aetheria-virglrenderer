@@ -278,6 +278,7 @@ apple_vkr_ctx_detach_resource(UNUSED struct virgl_context *vctx,
                               struct virgl_resource *res)
 {
    struct apple_vkr_context *actx = (struct apple_vkr_context *)vctx;
+   vkr_apple_unregister_host_ptr(res->res_id);
    vkr_renderer_destroy_resource(actx->ctx_id, res->res_id);
 }
 
