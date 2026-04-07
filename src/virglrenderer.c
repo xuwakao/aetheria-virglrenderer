@@ -247,6 +247,45 @@ static const struct vkr_renderer_callbacks apple_vkr_cbs = {
    .debug_logger = apple_vkr_debug_log,
 };
 
+/* No-op virgl context for macOS — guest DRM driver creates a virgl context
+ * at boot (capset 0/1/2) for fbcon. Since we only have Venus (capset 4),
+ * provide a dummy context that silently accepts all commands. This prevents
+ * RESP_ERR_UNSPEC (0x1200) errors in the guest kernel log.
+ */
+static void noop_ctx_destroy(struct virgl_context *ctx) { free(ctx); }
+static void noop_ctx_attach(UNUSED struct virgl_context *ctx,
+                            UNUSED struct virgl_resource *res) {}
+static void noop_ctx_detach(UNUSED struct virgl_context *ctx,
+                            UNUSED struct virgl_resource *res) {}
+static int noop_ctx_submit_cmd(UNUSED struct virgl_context *ctx,
+                               UNUSED const void *buf, UNUSED size_t size) { return 0; }
+static int noop_ctx_submit_fence(struct virgl_context *ctx,
+                                 UNUSED uint32_t flags, uint32_t ring_idx,
+                                 uint64_t fence_id)
+{
+   /* Immediately retire — no GPU work on this context */
+   ctx->fence_retire(ctx, ring_idx, fence_id);
+   return 0;
+}
+static int noop_ctx_get_fencing_fd(UNUSED struct virgl_context *ctx) { return -1; }
+static void noop_ctx_retire_fences(UNUSED struct virgl_context *ctx) {}
+
+static struct virgl_context *
+noop_context_create(void)
+{
+   struct virgl_context *ctx = calloc(1, sizeof(*ctx));
+   if (!ctx)
+      return NULL;
+   ctx->destroy = noop_ctx_destroy;
+   ctx->attach_resource = noop_ctx_attach;
+   ctx->detach_resource = noop_ctx_detach;
+   ctx->submit_cmd = noop_ctx_submit_cmd;
+   ctx->submit_fence = noop_ctx_submit_fence;
+   ctx->get_fencing_fd = noop_ctx_get_fencing_fd;
+   ctx->retire_fences = noop_ctx_retire_fences;
+   return ctx;
+}
+
 /* virgl_context wrapper — delegates to vkr_renderer_* functions */
 struct apple_vkr_context {
    struct virgl_context base;
@@ -394,8 +433,15 @@ int virgl_renderer_context_create_with_flags(uint32_t ctx_id,
    switch (capset_id) {
    case VIRGL_RENDERER_CAPSET_VIRGL:
    case VIRGL_RENDERER_CAPSET_VIRGL2:
-      if (!state.vrend_initialized)
+      if (!state.vrend_initialized) {
+#ifdef __APPLE__
+         /* macOS: no virgl renderer, provide a no-op context for DRM console */
+         ctx = noop_context_create();
+         break;
+#else
          return EINVAL;
+#endif
+      }
       ctx = vrend_renderer_context_create(ctx_id, nlen, name);
       break;
    case VIRGL_RENDERER_CAPSET_VENUS:
