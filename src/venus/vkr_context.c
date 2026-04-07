@@ -146,7 +146,9 @@ vkr_context_submit_fence(struct vkr_context *ctx,
    }
 
    if (ring_idx >= ARRAY_SIZE(ctx->sync_queues) || !ctx->sync_queues[ring_idx]) {
-      vkr_log("submit_fence: invalid ring_idx %u", ring_idx);
+      vkr_log("submit_fence: invalid ring_idx %u (max=%zu, queue=%p)",
+              ring_idx, ARRAY_SIZE(ctx->sync_queues),
+              ring_idx < ARRAY_SIZE(ctx->sync_queues) ? (void*)ctx->sync_queues[ring_idx] : NULL);
       return false;
    }
 
